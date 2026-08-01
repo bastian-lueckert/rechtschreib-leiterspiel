@@ -3,7 +3,7 @@
 Ein kostenloses Lernspiel zur deutschen Rechtschreibung für die Klassen 5 bis 8 — als Brettspiel
 zum Ausdrucken und als Fassung für den Browser.
 
-**➡️ [Hier online spielen](https://BENUTZERNAME.github.io/rechtschreib-leiterspiel/)**
+**➡️ [Hier online spielen](https://bastian-lueckert.github.io/rechtschreib-leiterspiel/)**
 
 *(Ersetze `BENUTZERNAME` durch deinen GitHub-Benutzernamen, sobald die Seite eingerichtet ist.)*
 
