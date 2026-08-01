@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das große Rechtschreib-Leiterspiel</title>
+<meta name="description" content="Kostenloses Lernspiel zur deutschen Rechtschreibung für Klasse 5 bis 8: 80 Felder, Leitern und Schlangen, 200 Aufgabenkarten. Läuft im Browser, ohne Anmeldung.">
+<meta name="author" content="Bastian Lueckert">
+<meta name="theme-color" content="#14172E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Das große Rechtschreib-Leiterspiel">
+<meta property="og:description" content="Lernspiel zur deutschen Rechtschreibung für Klasse 5–8. 200 Aufgabenkarten, Leitern und Schlangen, für 2–4 Mitspielende oder allein gegen den Computer.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314172E'/%3E%3Cg stroke='%23FF7A2F' stroke-width='3' stroke-linecap='round' fill='none'%3E%3Cpath d='M11 5v22M21 5v22M11 10h10M11 16h10M11 22h10'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#14172E; --bg:#EEF1F7; --panel:#FFFFFF;
+  --blau:#2F6BE4; --gelb:#FFC629; --gruen:#17A97A; --rosa:#F0609E;
+  --event:#3B2E6E; --bolt:#FFD429; --orange:#FF7A2F; --crim:#E03050;
+  --grey:#8A93A8; --line:#DCE2EE; --start:#00C2A8;
+}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:disabled{cursor:not-allowed;opacity:.45}
+
+/* ---------- Layout ---------- */
+.app{max-width:1500px;margin:0 auto;padding:14px}
+.topbar{
+  background:var(--ink);border-radius:14px;padding:14px 20px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#fff;
+}
+.topbar h1{font-size:19px;letter-spacing:.3px}
+.topbar .sub{color:#9FB0D8;font-size:12.5px}
+.topbar .spacer{flex:1}
+.tb-btn{
+  background:rgba(255,255,255,.13);padding:8px 14px;border-radius:9px;
+  font-size:13px;font-weight:600;transition:background .15s;
+}
+.tb-btn:hover{background:rgba(255,255,255,.24)}
+
+.main{display:grid;grid-template-columns:1fr 310px;gap:14px;margin-top:14px}
+@media(max-width:1080px){.main{grid-template-columns:1fr}}
+
+/* ---------- Brett ---------- */
+.boardwrap{background:var(--panel);border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(20,23,46,.07)}
+.board{
+  display:grid;grid-template-columns:repeat(10,1fr);gap:5px;
+  position:relative;aspect-ratio:10/7.2;
+}
+.cell{
+  border-radius:8px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2px;min-height:0;transition:transform .12s,box-shadow .12s;
+}
+.cell .num{
+  position:absolute;top:3px;left:3px;background:#fff;color:var(--ink);
+  width:17px;height:17px;border-radius:50%;font-size:9.5px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;border:1px solid #C3CBDC;
+}
+.cell .lbl{font-size:8.6px;font-weight:700;text-align:center;line-height:1.1;padding:0 2px}
+.cell svg{width:26%;max-width:30px;height:auto;margin-bottom:2px}
+.cell.cat-B{background:var(--blau);color:#fff}
+.cell.cat-G{background:var(--gelb);color:var(--ink)}
+.cell.cat-N{background:var(--gruen);color:#fff}
+.cell.cat-R{background:var(--rosa);color:#fff}
+.cell.event{background:var(--event);color:#fff}
+.cell.joker{background:#fff;color:var(--grey);border:1.5px solid #C7CEDD}
+.cell.ladder{background:#FFE4D0;color:#B34A12;border:2px solid var(--orange)}
+.cell.snake{background:#FFDCE3;color:#A81734;border:2px solid var(--crim)}
+.cell.start{background:var(--start);color:#fff}
+.cell.ziel{background:#14172E;color:var(--bolt)}
+.cell.active{transform:scale(1.06);box-shadow:0 0 0 3px #14172E,0 6px 16px rgba(20,23,46,.3);z-index:5}
+
+.pawns{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.pawn{
+  width:14px;height:14px;border-radius:50%;border:2px solid #fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:8px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  transition:transform .18s;
+}
+.pawn.hop{transform:translateY(-5px) scale(1.25)}
+
+/* Leitern und Schlangen als Overlay */
+.overlay{position:absolute;inset:0;pointer-events:none;z-index:3}
+
+/* ---------- Seitenleiste ---------- */
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(20,23,46,.07)}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--grey);margin-bottom:10px}
+
+.players{display:flex;flex-direction:column;gap:7px}
+.player{
+  display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;
+  background:#F4F6FB;font-size:13.5px;font-weight:600;transition:background .15s;
+}
+.player.turn{background:#E4ECFD;box-shadow:inset 0 0 0 2px var(--blau)}
+.player .dot{width:19px;height:19px;border-radius:50%;flex:0 0 auto;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.player .pos{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--grey);font-size:12px;font-weight:700}
+.player .tag{font-size:9.5px;background:#fff;border:1px solid var(--line);padding:1px 6px;border-radius:20px;color:var(--grey);font-weight:700}
+
+.dicebox{display:flex;flex-direction:column;align-items:center;gap:12px}
+.die{
+  width:74px;height:74px;border-radius:16px;background:#fff;border:2.5px solid var(--ink);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:11px;gap:3px;
+}
+.die.roll{animation:shake .5s ease}
+@keyframes shake{
+  0%{transform:rotate(0) scale(1)} 25%{transform:rotate(-14deg) scale(1.1)}
+  50%{transform:rotate(12deg) scale(1.06)} 75%{transform:rotate(-7deg) scale(1.03)}
+  100%{transform:rotate(0) scale(1)}
+}
+.pip{border-radius:50%;background:var(--ink);align-self:center;justify-self:center;width:11px;height:11px}
+.pip.off{background:transparent}
+.btn{
+  width:100%;padding:12px;border-radius:11px;font-weight:800;font-size:15px;
+  background:var(--ink);color:#fff;transition:filter .15s,transform .1s;
+}
+.btn:hover:not(:disabled){filter:brightness(1.22)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.ok{background:var(--gruen)} .btn.no{background:var(--crim)}
+.btn.ghost{background:#EDF0F7;color:var(--ink)}
+.btn.ghost.on{background:var(--bolt);color:var(--ink)}
+.btn.small{padding:9px;font-size:13px}
+
+.log{max-height:210px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:5px;font-size:12.5px;line-height:1.4}
+.log div{padding:5px 8px;border-radius:7px;background:#F4F6FB;color:#3B4460}
+.log div.hi{background:#E4ECFD;color:#1B3E8F;font-weight:600}
+
+/* ---------- Dialoge ---------- */
+.scrim{
+  position:fixed;inset:0;background:rgba(12,15,32,.62);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:18px;z-index:50;
+}
+.scrim[hidden]{display:none}
+.modal{
+  background:#fff;border-radius:18px;width:100%;max-width:520px;overflow:hidden;
+  box-shadow:0 22px 60px rgba(0,0,0,.34);animation:pop .18s ease;
+  max-height:92vh;display:flex;flex-direction:column;
+}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.modal .head{padding:15px 20px;display:flex;align-items:center;gap:11px;color:#fff}
+.modal .head svg{width:24px;height:24px;flex:0 0 auto}
+.modal .head .t{font-weight:800;font-size:16px}
+.modal .head .lvl{
+  margin-left:auto;font-size:10.5px;font-weight:800;background:rgba(255,255,255,.28);
+  padding:3px 9px;border-radius:20px;
+}
+.modal .body{padding:20px;overflow-y:auto}
+.q{font-size:19px;font-weight:800;line-height:1.42}
+.sol{
+  margin-top:16px;padding:14px;border-radius:11px;background:#F4F6FB;
+  border-left:4px solid var(--grey);font-size:14.5px;line-height:1.5;color:#3B4460;
+}
+.sol .cap{font-size:10px;font-weight:800;letter-spacing:.9px;color:var(--grey);display:block;margin-bottom:5px}
+.tick{height:5px;background:#E3E8F2;border-radius:3px;overflow:hidden;margin-top:17px}
+.tick i{display:block;height:100%;border-radius:3px;background:var(--blau);width:0;animation:fill linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+@media (prefers-reduced-motion:reduce){.tick i{animation:none;width:100%}}
+.acts{padding:0 20px 20px;display:flex;gap:9px;flex-wrap:wrap}
+.acts .btn{flex:1;min-width:120px}
+.hint{font-size:12px;color:var(--grey);padding:0 20px 14px;line-height:1.45}
+
+/* ---------- Startbildschirm ---------- */
+.setup{max-width:640px}
+.field{margin-bottom:17px}
+.field > label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--grey);margin-bottom:8px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  padding:8px 13px;border-radius:9px;background:#F1F4FA;border:2px solid transparent;
+  font-size:13px;font-weight:700;transition:all .13s;
+}
+.chip:hover{background:#E6EBF6}
+.chip.on{background:#E4ECFD;border-color:var(--blau);color:#1B3E8F}
+.chip.on.c-G{background:#FFF6DC;border-color:#E0A400;color:#7A5A00}
+.chip.on.c-N{background:#DEF6EE;border-color:var(--gruen);color:#0B5F42}
+.chip.on.c-R{background:#FDE5F0;border-color:var(--rosa);color:#932A5C}
+.pcount{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.prow{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.prow .dot{width:22px;height:22px;border-radius:50%;flex:0 0 auto}
+.prow input{
+  flex:1;padding:9px 11px;border-radius:9px;border:1.5px solid var(--line);
+  font-size:14px;font-family:inherit;min-width:0;
+}
+.prow input:focus{outline:none;border-color:var(--blau)}
+.prow select{padding:9px;border-radius:9px;border:1.5px solid var(--line);font-family:inherit;font-size:13px}
+.count{font-size:12.5px;color:var(--grey);margin-top:7px}
+.warn{color:var(--crim);font-weight:700}
+
+/* ---------- Übungsmodus & Auswertung ---------- */
+.drill{max-width:600px}
+.report{max-width:640px}
+.report li{margin-bottom:11px;font-size:13.5px;line-height:1.45;list-style:none;padding-left:13px;border-left:3px solid var(--line)}
+.report li b{display:block;margin-bottom:2px}
+.report li span{color:var(--grey)}
+.winner{text-align:center;padding:14px 0}
+.winner .big{font-size:26px;font-weight:800;margin:9px 0}
+@media print{.topbar,.side,.acts,.boardwrap{display:none!important}.scrim{position:static;background:none;padding:0}.modal{box-shadow:none;max-height:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <h1>Das große Rechtschreib-Leiterspiel</h1>
+      <div class="sub">80 Felder · Leitern hoch, Schlangen runter</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="tb-btn" id="btnSpeed" title="Wie lange Karten der Computergegner sichtbar bleiben">Tempo: normal</button>
+    <button class="tb-btn" id="btnDrill">Übungsmodus</button>
+    <button class="tb-btn" id="btnNew">Neues Spiel</button>
+  </div>
+
+  <div class="main">
+    <div class="boardwrap">
+      <div class="board" id="board"><svg class="overlay" id="ovl" viewBox="0 0 1000 720" preserveAspectRatio="none"></svg></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Am Zug</h2>
+        <div class="players" id="players"></div>
+      </div>
+      <div class="card dicebox">
+        <div class="die" id="die"></div>
+        <button class="btn" id="btnRoll">Würfeln</button>
+      </div>
+      <div class="card">
+        <h2>Verlauf</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden><div class="modal" id="modal"></div></div>
+<script>
+const DATA = {"cats":{"B":{"key":"B","name":"Regel-Profis","color":"#2F6BE4","fg":"#FFFFFF","icon":"shield"},"G":{"key":"G","name":"Fehler-Fahnder","color":"#FFC629","fg":"#14172E","icon":"lupe"},"N":{"key":"N","name":"Wort-Bauer","color":"#17A97A","fg":"#FFFFFF","icon":"bricks"},"R":{"key":"R","name":"Merksatz-Meister","color":"#F0609E","fg":"#FFFFFF","icon":"bulb"}},"cards":[{"id":0,"cat":"B","lvl":"basis","q":"Warum schreibt man „Boot“ mit zwei o?","a":"Der Doppelvokal kennzeichnet einen langen Vokal. Ebenso: Aal, Saal, Meer, Beere."},{"id":1,"cat":"B","lvl":"basis","q":"Wann schreibt man einen Konsonanten doppelt (mm, tt, ll)?","a":"Nach einem kurz gesprochenen, betonten Vokal: Sommer, Mitte, Müll, Sonne."},{"id":2,"cat":"B","lvl":"basis","q":"Wann schreibt man „das“ mit einem s?","a":"Wenn man es durch „dieses“, „jenes“ oder „welches“ ersetzen kann (Artikel oder Pronomen)."},{"id":3,"cat":"B","lvl":"basis","q":"Wann schreibt man „dass“ mit Doppel-s?","a":"Wenn es als Konjunktion einen Nebensatz einleitet und sich NICHT durch dieses/jenes/welches ersetzen lässt."},{"id":4,"cat":"B","lvl":"basis","q":"Wann steht „ß“, wann „ss“?","a":"ß nach langem Vokal oder Doppellaut (Straße, heiß, groß), ss nach kurzem Vokal (Fluss, müssen, dass)."},{"id":5,"cat":"B","lvl":"basis","q":"Woran erkennst du, dass ein Verb großgeschrieben werden muss?","a":"Wenn ein Artikel, Pronomen oder eine Präposition davorsteht: das Laufen, beim Essen, sein Lachen."},{"id":6,"cat":"B","lvl":"basis","q":"Wie prüfst du, ob „Hand“ mit d oder t endet?","a":"Verlängern (Auslautprobe): Hände → also d. Ebenso Kind → Kinder."},{"id":7,"cat":"B","lvl":"basis","q":"Wie prüfst du, ob man „Bäcker“ mit ä oder e schreibt?","a":"Ableiten vom verwandten Wort: backen → also ä."},{"id":8,"cat":"B","lvl":"basis","q":"Warum schreibt man „Schifffahrt“ mit drei f?","a":"Bei Zusammensetzungen bleiben alle Buchstaben erhalten: Schiff + Fahrt."},{"id":9,"cat":"B","lvl":"basis","q":"Wozu dient die Schreibung „ie“?","a":"Sie kennzeichnet einen langen i-Laut: Wiese, Liebe. Ausnahmen: Tiger, Kino, Maschine, ihm, ihn."},{"id":10,"cat":"B","lvl":"basis","q":"Was bewirkt das Dehnungs-h und wo steht es meistens?","a":"Es macht den Vokal davor lang und wird nicht gesprochen. Es steht oft vor l, m, n, r: Zahl, Lehm, Sohn, Uhr."},{"id":11,"cat":"B","lvl":"basis","q":"Wie schreibt man Tageszeiten nach „heute“, „gestern“ oder „morgen“?","a":"Groß: heute Abend, gestern Nachmittag. Aber: morgen früh (klein, weil „früh“ ein Adverb ist)."},{"id":12,"cat":"B","lvl":"basis","q":"Wann verwendet man „tz“?","a":"Nur nach kurzem betontem Vokal: Katze, Platz, sitzen. Nie nach Konsonant oder langem Vokal: Herz, Schmerz, Weizen."},{"id":13,"cat":"B","lvl":"basis","q":"Wann verwendet man „ck“?","a":"Nur nach kurzem betontem Vokal: Zucker, Decke, Brücke. Nicht nach Konsonanten: Werk, Kalk, Volk."},{"id":14,"cat":"B","lvl":"basis","q":"Wird „du“ in einem Brief großgeschrieben?","a":"Beides ist erlaubt (du oder Du). Die Höflichkeitsform „Sie/Ihnen/Ihr“ wird jedoch immer großgeschrieben."},{"id":15,"cat":"B","lvl":"basis","q":"Was unterscheidet „seit“ von „seid“?","a":"„seit“ (mit t) gibt Zeit an: seit gestern. „seid“ (mit d) ist eine Form von „sein“: ihr seid."},{"id":16,"cat":"B","lvl":"basis","q":"Was unterscheidet „wieder“ von „wider“?","a":"„wieder“ heißt „noch einmal“ (Wiedersehen). „wider“ heißt „gegen“ (widersprechen, Widerstand)."},{"id":17,"cat":"B","lvl":"basis","q":"Warum schreibt man „Städte“ mit ä?","a":"Ableitung vom Grundwort Stadt. Wo ein a im verwandten Wort steht, schreibt man ä."},{"id":18,"cat":"B","lvl":"basis","q":"Welche Wörter schreibt man im Deutschen immer groß? Nenne drei Gruppen.","a":"Satzanfänge, Nomen (Substantive) und Eigennamen."},{"id":19,"cat":"B","lvl":"basis","q":"An welchen Endungen erkennst du ein Nomen? Nenne drei.","a":"-ung, -heit, -keit, -nis, -schaft, -tum: Wohnung, Freiheit, Sauberkeit, Ergebnis, Mannschaft, Reichtum."},{"id":20,"cat":"B","lvl":"basis","q":"Woran erkennst du ein Adjektiv? Nenne zwei Proben.","a":"Es passt zwischen Artikel und Nomen (der schnelle Hund), und die meisten lassen sich steigern (schnell – schneller – am schnellsten). Achtung: tot, einzig oder schwanger kann man nicht steigern."},{"id":21,"cat":"B","lvl":"basis","q":"Wie unterscheidest du beim Hören die Endungen -ig und -lich?","a":"Verlängern: lustig → lustige (man hört das g), freundlich → freundliche (man hört das ch)."},{"id":22,"cat":"B","lvl":"basis","q":"Was ist ein Wortstamm?","a":"Der Kern eines Wortes, der in allen verwandten Wörtern gleich oder ähnlich bleibt: spiel in Spiel, spielerisch, Beispiel, verspielt."},{"id":23,"cat":"B","lvl":"basis","q":"Warum hilft es, ein Wort in Silben zu zerlegen?","a":"Beim langsamen Sprechen in Silben vergisst man keinen Buchstaben und hört besser, ob der Vokal lang oder kurz ist."},{"id":24,"cat":"B","lvl":"basis","q":"Wie findest du die Grundform (den Infinitiv) eines Verbs?","a":"Setze „wir“ davor: sie liefen → wir laufen → laufen. Die Grundform zeigt dir den korrekt geschriebenen Wortstamm."},{"id":25,"cat":"B","lvl":"basis","q":"Wie erkennst du, ob ein Wort mit V oder F geschrieben wird?","a":"Dafür gibt es keine Regel – das sind Merkwörter. Häufige V-Wörter: Vater, Vetter, Vogel, Veilchen, viel, vier, Volk, vor."},{"id":26,"cat":"B","lvl":"basis","q":"Darf man „Fenster“ zwischen s und t trennen?","a":"Ja. Seit der Rechtschreibreform 1996 gilt: Fens-ter, Kis-te. Die alte Regel „Trenne nie st“ gilt nicht mehr."},{"id":27,"cat":"B","lvl":"basis","q":"Muss vor „und“ in einer Aufzählung ein Komma stehen?","a":"Nein. Bei Aufzählungen steht kein Komma vor „und“ oder „oder“. Verbindet „und“ zwei vollständige Hauptsätze, DARF man eins setzen."},{"id":28,"cat":"B","lvl":"basis","q":"Was hörst du, wenn ein Wort mit sp oder st beginnt – und was schreibst du?","a":"Gehört wird „schp“ oder „scht“, geschrieben wird sp oder st: Spiel, Sport, Stein, Straße. Ein „sch“ wäre hier falsch."},{"id":29,"cat":"B","lvl":"basis","q":"Welchen Buchstaben braucht das q immer bei sich?","a":"Das u. Man hört „kw“ und schreibt qu: Quelle, Quadrat, bequem. Ein q steht im Deutschen nie allein."},{"id":30,"cat":"B","lvl":"basis","q":"Nenne sechs Vorsilben, die man nie vom Verb trennen kann.","a":"be-, er-, ent-, ge-, ver-, zer-. Sie sind Wortbausteine, werden immer gleich geschrieben und bleiben fest am Wort: verlaufen – er verläuft (nicht: er läuft ver)."},{"id":31,"cat":"B","lvl":"basis","q":"Welche Vorsilben kann man vom Verb trennen? Nenne fünf.","a":"Präpositionen und Adverbien wie ab, an, auf, aus, mit, nach, vor, weg, zu, hin, her. Sie werden immer gleich geschrieben, lösen sich aber vom Wortstamm: aufstehen – ich stehe auf."},{"id":32,"cat":"B","lvl":"basis","q":"Wie beginnt die wörtliche Rede, wenn der Begleitsatz vorangeht?","a":"Nach dem Begleitsatz steht ein Doppelpunkt, dann die Anführungszeichen unten, dann ein großer Anfangsbuchstabe: Er sagte: „Wir treffen uns später.“"},{"id":33,"cat":"B","lvl":"basis","q":"Welches Satzzeichen steht am Ende der wörtlichen Rede, wenn der Begleitsatz folgt?","a":"Ein Komma – der Punkt entfällt: „Wir treffen uns später“, sagte er. Das Komma steht hinter dem schließenden Anführungszeichen."},{"id":34,"cat":"B","lvl":"basis","q":"Was passiert mit Frage- und Ausrufezeichen in der wörtlichen Rede?","a":"Sie bleiben immer erhalten und stehen innerhalb der Anführungszeichen. Danach folgt trotzdem ein Komma: „Kommst du mit?“, fragte sie."},{"id":35,"cat":"B","lvl":"aufbau","q":"Wann schreibst du eine Zeitangabe groß? Nenne die drei Signale.","a":"Wenn davor steht: ein Artikel (der Montag, ein Freitag), eine Präposition (am Nachmittag, ab Mittwoch) oder ein Pronomen bzw. eine Mengenangabe (jeden Abend, einige Sonntage). Adverbien auf -s bleiben klein: morgens, dienstags."},{"id":36,"cat":"B","lvl":"aufbau","q":"Wann muss vor einer Infinitivgruppe mit „zu“ ein Komma stehen?","a":"Wenn sie mit als, um, ohne, statt, anstatt oder außer eingeleitet wird, wenn sie von einem Nomen abhängt oder wenn ein Hinweiswort im Satz steht: Der Plan, morgen zu reisen, fiel aus."},{"id":37,"cat":"B","lvl":"aufbau","q":"Wie unterscheidest du grammatisch das Relativpronomen „das“ von der Konjunktion „dass“?","a":"Das Relativpronomen bezieht sich auf ein Nomen im übergeordneten Satz und lässt sich durch „welches“ ersetzen. Die Konjunktion „dass“ leitet einen Nebensatz ein und ist nicht ersetzbar."},{"id":38,"cat":"B","lvl":"aufbau","q":"Wie schreibt man Adjektive nach „alles, etwas, nichts, viel, wenig“?","a":"Groß, denn sie werden zu Nomen: nichts Neues, etwas Gutes, viel Schönes. Ausnahme: „ander-“ schreibt man klein – alles andere."},{"id":39,"cat":"B","lvl":"aufbau","q":"Schreibt man zwei Verben zusammen oder getrennt?","a":"In der Regel getrennt: spazieren gehen, kennen lernen, sitzen bleiben. Getrennt ist immer korrekt; bei übertragener Bedeutung ist die Zusammenschreibung zusätzlich erlaubt."},{"id":40,"cat":"B","lvl":"aufbau","q":"Wie unterscheidest du die Vorsilbe „ent-“ von der Silbe „end-“?","a":"„ent-“ bedeutet wegnehmen oder beginnen: entkommen, entstehen. „end-“ gehört zum Wortstamm Ende: endgültig, Endspurt. Die Schreibung „entgültig“ ist deshalb immer falsch."},{"id":41,"cat":"B","lvl":"aufbau","q":"Wie schreibt man Verben, die aus dem Französischen kommen und auf -ieren enden?","a":"Immer mit ie: trainieren, studieren, telefonieren, reparieren. Ein einfaches i wäre falsch."},{"id":42,"cat":"B","lvl":"aufbau","q":"Was unterscheidet „groß und klein“ von „Groß und Klein“?","a":"Als Adjektive klein: ob groß oder klein. Als Personenbezeichnung groß: Groß und Klein feierten mit."},{"id":43,"cat":"B","lvl":"aufbau","q":"Wie schreibt man den s-Laut nach einem Umlaut?","a":"Nach langem Umlaut steht ß: Füße, Grüße, Blöße. Nach kurzem Umlaut steht ss: Nüsse, Flüsse, Küsse."},{"id":44,"cat":"B","lvl":"aufbau","q":"Setzt man im Deutschen einen Apostroph vor das Genitiv-s?","a":"Grundsätzlich nein: Omas Kuchen, Annas Buch. Bei Eigennamen ist er ausnahmsweise erlaubt, wenn er die Grundform verdeutlicht (Andrea’s Blumenecke). Bei Namen auf s, x, z steht er statt des s: Hans’ Fahrrad."},{"id":45,"cat":"B","lvl":"aufbau","q":"Wie wird ein eingeschobener Begleitsatz in der wörtlichen Rede abgetrennt?","a":"Durch zwei Kommas. Die wörtliche Rede wird geteilt und im zweiten Teil kleingeschrieben fortgesetzt: „Ich komme“, sagte er, „aber erst später.“"},{"id":46,"cat":"B","lvl":"aufbau","q":"Bei welchen Vorsilben entscheidet die Betonung, ob man das Verb trennen kann?","a":"Bei durch-, über-, um-, unter-, wider-. Betont man die Vorsilbe, trennt man: Ich fahre den Pfosten um. Betont man den Wortstamm, trennt man nicht: Ich umfahre den Pfosten."},{"id":47,"cat":"B","lvl":"aufbau","q":"Warum ist die Form „einzigste“ falsch?","a":"„einzig“ bezeichnet bereits einen absoluten Zustand und lässt sich deshalb nicht steigern. Richtig ist nur: die einzige Lösung."},{"id":48,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Ich freue mich, das du kommst.“","a":"das → dass (Konjunktion, leitet den Nebensatz ein)"},{"id":49,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Wir gehen ins Kino, den es läuft ein neuer Film.“","a":"den → denn"},{"id":50,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Seid wann wartest du schon?“","a":"Seid → Seit (Zeitangabe)"},{"id":51,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Mein Fahrad hat einen Platten.“","a":"Fahrad → Fahrrad (Fahr + Rad, also doppeltes r)"},{"id":52,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Sie ist die beste Spielerin im Fussball-Team.“","a":"Fussball → Fußball (langes u vor dem s-Laut)"},{"id":53,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Ihr seit heute mit Aufräumen dran.“","a":"seit → seid (ihr seid)"},{"id":54,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Beim schwimmen darf man nicht rennen.“","a":"schwimmen → Schwimmen (Nominalisierung nach der Präposition „beim“)"},{"id":55,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Im Sommer gehen wir gerne Schwimmen.“","a":"Schwimmen → schwimmen (hier ist es ein Verb: schwimmen gehen)"},{"id":56,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Er wollte gewinnen, aber er hat verlohren.“","a":"verlohren → verloren (hier steht kein Dehnungs-h)"},{"id":57,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Der Akku ist schon wieder kaput.“","a":"kaput → kaputt (kurzes u, deshalb Doppelkonsonant)"},{"id":58,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Ich muß noch die Hausaufgaben machen.“","a":"muß → muss (kurzes u, seit 1996 mit ss)"},{"id":59,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Der Lerer erklärt die Aufgabe noch einmal.“","a":"Lerer → Lehrer (Dehnungs-h)"},{"id":60,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Ich weis nicht, ob das stimmt.“","a":"weis → weiß (langer Doppellaut ei, deshalb ß)"},{"id":61,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Wir treffen uns heute abend im Park.“","a":"abend → Abend (Tageszeit nach „heute“ groß)"},{"id":62,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Die Schiffart nach Norwegen dauert zwei Tage.“","a":"Schiffart → Schifffahrt (Schiff + Fahrt, drei f)"},{"id":63,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Sie hat den Ball weit geschmiessen.“","a":"geschmiessen → geschmissen (kurzes i)"},{"id":64,"cat":"G","lvl":"basis","q":"Finde die ZWEI Fehler: „Ich hab kein plan, was das soll.“","a":"kein → keinen (Akkusativ), plan → Plan (Nomen)"},{"id":65,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Der liebe Hund bällt laut im Garten.“","a":"bällt → bellt (kommt von bellen, also mit e)"},{"id":66,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Das wahr gestern ein schöner Ausflug.“","a":"wahr → war (Form von sein, ohne h). „wahr“ mit h heißt „der Wahrheit entsprechend“."},{"id":67,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Er rennt schnel zum Bus.“","a":"schnel → schnell (kurzes e, deshalb Doppelkonsonant)"},{"id":68,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Die Kaze schleicht leise durch die Nacht.“","a":"Kaze → Katze (nach kurzem betontem Vokal steht tz)"},{"id":69,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Morgen werden wir zum Bäker gehen.“","a":"Bäker → Bäcker (nach kurzem betontem Vokal steht ck)"},{"id":70,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Mein Vater fahrt morgen nach Berlin.“","a":"fahrt → fährt (in der 3. Person Singular mit Umlaut: er fährt)"},{"id":71,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Das Kind hat sich das Knie aufgeschürfft.“","a":"aufgeschürfft → aufgeschürft (ein f genügt)"},{"id":72,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Wir kaufen heute ein leckeres Brodt.“","a":"Brodt → Brot (die Verlängerung Brote zeigt: nur t, kein d)"},{"id":73,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Hast du das Geheimnis veraten?“","a":"veraten → verraten (Vorsilbe ver- + Wortstamm raten ergibt Doppel-r)"},{"id":74,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Draußen ist es heute sehr heis.“","a":"heis → heiß (nach dem Doppellaut ei steht ß)"},{"id":75,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Auf der Straße steht ein rotes Fartzeug.“","a":"Fartzeug → Fahrzeug (kommt von fahren, also mit Dehnungs-h)"},{"id":76,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Das ist das beste Buch, das ich jeh gelesen habe.“","a":"jeh → je (ohne Dehnungs-h)"},{"id":77,"cat":"G","lvl":"basis","q":"Finde den Fehler: „In der Höle lebt ein großer Bär.“","a":"Höle → Höhle (mit Dehnungs-h; nicht verwechseln mit Hölle)"},{"id":78,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Er gibt mir das Buch, weil er mich magt.“","a":"magt → mag (3. Person Singular von mögen, ohne t)"},{"id":79,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Wir gehen nach dem Schtreit wieder zusammen Fußball spielen.“","a":"Schtreit → Streit (am Wortanfang schreibt man st, auch wenn man „scht“ hört)"},{"id":80,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Am Wochenende machen wir einen Schpaziergang.“","a":"Schpaziergang → Spaziergang (gehört „schp“, geschrieben sp)"},{"id":81,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Das Wasser aus dieser Kwelle schmeckt gut.“","a":"Kwelle → Quelle (der k-w-Laut wird qu geschrieben)"},{"id":82,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Er hat sein Fahrrad endlich wiedergefunden, es war entgültig weg.“","a":"entgültig → endgültig (hat mit „Ende“ zu tun)"},{"id":83,"cat":"G","lvl":"basis","q":"Finde den Fehler: Sie sagte, „Ich habe keine Zeit.“","a":"Nach dem vorangestellten Begleitsatz steht kein Komma, sondern ein Doppelpunkt: Sie sagte: „Ich habe keine Zeit.“"},{"id":84,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Wann fängt der Film an?“ Fragte er.","a":"Fragte → fragte. Der Begleitsatz nach der wörtlichen Rede wird kleingeschrieben und mit Komma angeschlossen: „Wann fängt der Film an?“, fragte er."},{"id":85,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Ich habe das vergessen.“ sagte sie leise.","a":"Nach dem Anführungszeichen fehlt das Komma, und der Punkt entfällt: „Ich habe das vergessen“, sagte sie leise."},{"id":86,"cat":"G","lvl":"basis","q":"Finde den Fehler: „Er kommt jeden abend zum Training.“","a":"abend → Abend (nach dem Pronomen „jeden“ steht ein Nomen)"},{"id":87,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Sie hat ihm heftig wiedersprochen.“","a":"wiedersprochen → widersprochen („wider“ = gegen)"},{"id":88,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Wir spielen Basketball, und danach streamen wir eine Serie.“","a":"Das Komma vor „und“ streichen. Zwischen zwei Hauptsätzen wäre es zwar zulässig, hier aber unnötig."},{"id":89,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Das Handy ist teuerer als das Tablet.“","a":"teuerer → teurer (bei der Steigerung fällt das e des Wortstamms weg)"},{"id":90,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Er ist grösser als sein Bruder.“","a":"grösser → größer (im Deutschen ß, nicht ss – „ss“ ist die Schweizer Schreibung)"},{"id":91,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Wir treffen uns gestern Abend, um über das Projekt zu sprechen.“ Achtung – vielleicht ist alles richtig!","a":"Der Satz ist orthografisch korrekt: „gestern“ klein, „Abend“ als Nomen groß, Komma vor der Infinitivgruppe mit „um“."},{"id":92,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Das ist ein weit verbreitendes Phänomen.“","a":"verbreitendes → verbreitetes (Partizip II von verbreiten, nicht Partizip I)"},{"id":93,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Er sagte, dass er das Buch gelesen hätte. Dass wusste ich nicht.“","a":"Dass → Das (lässt sich durch „dieses“ ersetzen, also Demonstrativpronomen)"},{"id":94,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Sie hat den Test wiedermal ohne Fehler bestanden.“","a":"wiedermal → wieder mal oder wieder einmal (getrennt)"},{"id":95,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Das war die einzigste Lösung für dieses Problem.“","a":"einzigste → einzige („einzig“ lässt sich nicht steigern)"},{"id":96,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Wir müssen die Katastrophe um jeden Preis verhinderen.“","a":"verhinderen → verhindern (vor der Endung -rn steht kein zusätzliches e)"},{"id":97,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Trotz des stürmischen Wetters, fuhren wir an den Strand.“","a":"Das Komma streichen. Eine Präpositionalgruppe am Satzanfang wird nicht durch Komma abgetrennt."},{"id":98,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Die Rythmus-Gruppe der Band spielte perfekt zusammen.“","a":"Rythmus → Rhythmus (Fremdwort aus dem Griechischen: Rh-y-th-m-u-s)"},{"id":99,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Wir haben ein Spiel gekauft, dass sehr viel Spaß macht.“","a":"dass → das (Relativpronomen, bezieht sich auf „Spiel“ und ist durch „welches“ ersetzbar)"},{"id":100,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Oma’s Kuchen schmeckt am besten.“","a":"Oma’s → Omas (vor dem Genitiv-s steht kein Apostroph; die Ausnahme gilt nur für Eigennamen zur Verdeutlichung der Grundform)"},{"id":101,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Er hat nichts neues zu berichten.“","a":"neues → Neues (nach „nichts“ wird das Adjektiv großgeschrieben)"},{"id":102,"cat":"G","lvl":"aufbau","q":"Finde den Fehler: „Sie möchte im Sommer nach Italien reisen um dort zu surfen.“","a":"Vor „um“ fehlt das Komma: „... reisen, um dort zu surfen.“"},{"id":103,"cat":"N","lvl":"basis","q":"Bilde drei zusammengesetzte Nomen mit „Haus“.","a":"z. B. Hausaufgabe, Haustür, Haustier, Hausschuh, Hochhaus"},{"id":104,"cat":"N","lvl":"basis","q":"Wie lautet der Plural von „Wald“ – und was beweist er?","a":"Wälder. Die Verlängerung zeigt: Das Wort endet auf d, nicht auf t."},{"id":105,"cat":"N","lvl":"basis","q":"Setze zusammen: Schiff + Fahrt","a":"Schifffahrt – alle drei f bleiben erhalten."},{"id":106,"cat":"N","lvl":"basis","q":"Setze zusammen: Stall + Laterne","a":"Stalllaterne – drei l. Ein Bindestrich (Stall-Laterne) ist zusätzlich erlaubt."},{"id":107,"cat":"N","lvl":"basis","q":"Bilde das Adjektiv zu „Angst“ mit der Endung -lich.","a":"ängstlich – der Umlaut ä kommt von Angst."},{"id":108,"cat":"N","lvl":"basis","q":"Bilde das Nomen zu dem Adjektiv „hell“.","a":"die Helligkeit"},{"id":109,"cat":"N","lvl":"basis","q":"Wie lautet der Plural von „Fahrrad“?","a":"Fahrräder"},{"id":110,"cat":"N","lvl":"basis","q":"Bilde drei Wörter der Wortfamilie „fahren“.","a":"z. B. Fahrer, Fahrrad, Abfahrt, erfahren, Fahrkarte"},{"id":111,"cat":"N","lvl":"basis","q":"Bilde drei Verben mit der Vorsilbe „ver-“.","a":"z. B. verlieren, verlaufen, verkaufen, verstehen"},{"id":112,"cat":"N","lvl":"basis","q":"Bilde das Gegenteil mit der Vorsilbe „un-“: freundlich, geduldig, möglich","a":"unfreundlich, ungeduldig, unmöglich"},{"id":113,"cat":"N","lvl":"basis","q":"Wie lautet der Plural von „Korb“ – und wie hilft er beim Schreiben?","a":"Körbe. Man hört das b deutlich, also schreibt man Korb mit b."},{"id":114,"cat":"N","lvl":"basis","q":"Setze zusammen: Geburt + Tag. Was fällt dir auf?","a":"Geburtstag – dazwischen steht ein Fugen-s."},{"id":115,"cat":"N","lvl":"basis","q":"Setze zusammen: Sonne + Schirm. Welcher Buchstabe kommt dazu?","a":"der Sonnenschirm – hier steht ein Fugen-n (nicht -s)."},{"id":116,"cat":"N","lvl":"basis","q":"Setze zusammen: Holz + Haus","a":"Holzhaus – beide Wortstämme bleiben unverändert."},{"id":117,"cat":"N","lvl":"basis","q":"Bilde das Verb zu dem Nomen „Atem“.","a":"atmen (das e des Wortstamms fällt weg)"},{"id":118,"cat":"N","lvl":"basis","q":"Bilde Nomen auf -ung: wohnen, prüfen, rechnen","a":"Wohnung, Prüfung, Rechnung"},{"id":119,"cat":"N","lvl":"basis","q":"Bilde zu „Kraft“ ein Adjektiv mit -voll und eines mit -los.","a":"kraftvoll und kraftlos"},{"id":120,"cat":"N","lvl":"basis","q":"Wie schreibt man „Rad fahren“ – getrennt oder zusammen?","a":"Getrennt und mit großem Rad: Rad fahren. Aber: der Radfahrer."},{"id":121,"cat":"N","lvl":"basis","q":"Bilde ein Nomen aus drei Bestandteilen.","a":"z. B. Handballtrainer, Sommerferienlager, Fußballweltmeister"},{"id":122,"cat":"N","lvl":"basis","q":"Bilde das Adjektiv zu „Nacht“ mit -lich.","a":"nächtlich"},{"id":123,"cat":"N","lvl":"basis","q":"Bilde das Nomen zu „schnell“ mit der Endung -igkeit.","a":"die Schnelligkeit"},{"id":124,"cat":"N","lvl":"basis","q":"Bilde den Plural von „Ergebnis“. Was passiert?","a":"Ergebnisse – bei der Endung -nis wird das s im Plural verdoppelt."},{"id":125,"cat":"N","lvl":"basis","q":"Klatsche und nenne alle Silben von „Schokoladentafel“. Wie viele sind es?","a":"Scho-ko-la-den-ta-fel – sechs Silben."},{"id":126,"cat":"N","lvl":"basis","q":"Bilde den Plural von „Mutter“. Was verändert sich?","a":"Mütter – aus dem u wird der Umlaut ü."},{"id":127,"cat":"N","lvl":"basis","q":"Mache aus dem Verb „laufen“ ein Nomen. Welches Signalwort hilft dir?","a":"z. B. das Laufen, beim Laufen, schnelles Laufen – ein Artikel oder eine Präposition macht das Verb zum Nomen."},{"id":128,"cat":"N","lvl":"basis","q":"Bilde aus dem Nomen „Gefahr“ ein passendes Adjektiv.","a":"gefährlich – kleingeschrieben und mit ä, weil es von Gefahr abgeleitet ist."},{"id":129,"cat":"N","lvl":"basis","q":"Ergänze s, ss oder ß: „Die Stra___e ist heute glatt.“","a":"Straße – mit ß, weil das a lang gesprochen wird."},{"id":130,"cat":"N","lvl":"basis","q":"Ergänze s, ss oder ß: „Der Flu___ fließt schnell.“","a":"Fluss – mit ss, weil das u kurz gesprochen wird."},{"id":131,"cat":"N","lvl":"basis","q":"Ergänze tz oder z: „Der Bli___ schlug in den Baum ein.“","a":"Blitz – mit tz, weil das i kurz gesprochen wird."},{"id":132,"cat":"N","lvl":"basis","q":"Ergänze ck oder k: „Zu___er“ und „Ha___en“","a":"Zucker (kurzes u → ck) und Haken (langes a → einfaches k)."},{"id":133,"cat":"N","lvl":"basis","q":"Setze „das“ oder „dass“ ein: „Ich weiß, ___ du recht hast.“","a":"dass – Konjunktion, nicht durch „dieses“ ersetzbar."},{"id":134,"cat":"N","lvl":"basis","q":"Finde das Grundwort in „Taschenlampe“. Wozu dient es?","a":"Lampe. Das Grundwort steht hinten und bestimmt den Artikel: die Lampe → die Taschenlampe."},{"id":135,"cat":"N","lvl":"basis","q":"Steigere das Adjektiv „gut“ in allen drei Stufen.","a":"gut – besser – am besten"},{"id":136,"cat":"N","lvl":"basis","q":"Bilde aus dem Adjektiv „gesund“ ein Nomen mit der Endung -heit.","a":"die Gesundheit – als Nomen großgeschrieben."},{"id":137,"cat":"N","lvl":"basis","q":"Welches Wort gehört nicht zur Wortfamilie? sprechen, Gespräch, sprachlos, Spruch, springen","a":"springen – alle anderen gehören zum Wortstamm sprech-/sprach-/spruch-."},{"id":138,"cat":"N","lvl":"basis","q":"Warum schreibt man „Gefängnis“ mit ä? Leite es ab.","a":"Es kommt von fangen. Der Stammvokal a wird zu ä."},{"id":139,"cat":"N","lvl":"basis","q":"Wende die Strategie „Einzahl bilden“ an: Wie schreibt man den Singular von „Häuser“ und „Bäume“?","a":"Haus und Baum. Das a im Singular beweist, dass der Plural mit ä geschrieben wird."},{"id":140,"cat":"N","lvl":"basis","q":"Wende die Strategie „Steigern“ an: Schreibt man „hart“ mit d oder t?","a":"Steigern: hart – härter. Man hört das t deutlich, also mit t."},{"id":141,"cat":"N","lvl":"basis","q":"Wende die Strategie „Grundform bilden“ an: „er lie___t“ – mit b oder p?","a":"Grundform: lieben. Man hört das b, also: er liebt."},{"id":142,"cat":"N","lvl":"basis","q":"Bilde vier Verben mit den Vorsilben be-, er-, ver- und zer-.","a":"z. B. bekommen, erklären, verlieren, zerstören. Diese Vorsilben lassen sich nie vom Verb trennen."},{"id":143,"cat":"N","lvl":"basis","q":"Trenne die Vorsilbe ab: Bilde aus „aufstehen“ einen Satz mit „ich“.","a":"Ich stehe auf. Die Vorsilbe „auf“ ist trennbar und rückt ans Satzende."},{"id":144,"cat":"N","lvl":"basis","q":"Setze richtig: Er sagte ___ „Ich komme gleich.“","a":"Ein Doppelpunkt: Er sagte: „Ich komme gleich.“"},{"id":145,"cat":"N","lvl":"basis","q":"Stelle den Begleitsatz nach hinten: Sie rief: „Pass auf!“","a":"„Pass auf!“, rief sie. Das Ausrufezeichen bleibt, danach folgt ein Komma, der Begleitsatz wird kleingeschrieben."},{"id":146,"cat":"N","lvl":"aufbau","q":"Bilde aus „Kritik“ und „fähig“ ein zusammengesetztes Adjektiv.","a":"kritikfähig – zusammen und kleingeschrieben."},{"id":147,"cat":"N","lvl":"aufbau","q":"Substantiviere das Adjektiv „interessant“ mit einem Signalwort.","a":"z. B. etwas Interessantes, das Interessante, wenig Interessantes – jeweils großgeschrieben."},{"id":148,"cat":"N","lvl":"aufbau","q":"Bilde das Nomen zu dem Verb „reflektieren“.","a":"die Reflexion – Achtung: mit x, nicht mit -ks- oder -kt-."},{"id":149,"cat":"N","lvl":"aufbau","q":"Bilde zum Adjektiv „aktiv“ das Nomen und das Verb.","a":"die Aktivität und aktivieren"},{"id":150,"cat":"N","lvl":"aufbau","q":"Ergänze die Adjektivendung: „Mit groß___ Fleiß löste sie die Aufgabe.“","a":"großem Fleiß – Dativ Singular maskulin ohne Artikel."},{"id":151,"cat":"N","lvl":"aufbau","q":"Welches Satzzeichen fehlt? „Er fragte mich ___ ob ich mitkommen wolle.“","a":"Ein Komma. Es folgt ein Nebensatz (indirekte Frage), kein Doppelpunkt."},{"id":152,"cat":"N","lvl":"aufbau","q":"Setze die direkte Rede in die indirekte Rede: Er sagt: „Ich komme später.“","a":"Er sagt, er komme später. (Konjunktiv I, 3. Person Singular)"},{"id":153,"cat":"N","lvl":"aufbau","q":"Bilde das Passiv im Präteritum: „Der Lehrer korrigierte die Arbeiten.“","a":"Die Arbeiten wurden vom Lehrer korrigiert."},{"id":154,"cat":"N","lvl":"aufbau","q":"Mache aus dem Nebensatz ein Partizipialattribut: „Das Kind, das laut weinte, lief nach Hause.“","a":"Das laut weinende Kind lief nach Hause."},{"id":155,"cat":"N","lvl":"aufbau","q":"Bilde drei Verben auf -ieren und nenne die Gefahr bei der Schreibung.","a":"z. B. trainieren, studieren, telefonieren. Sie werden immer mit ie geschrieben, nie mit einfachem i."},{"id":156,"cat":"N","lvl":"aufbau","q":"Trenne das Wort „Fenster“ am Zeilenende. Welche Möglichkeiten gibt es?","a":"Fens-ter. Seit 1996 darf man zwischen s und t trennen."},{"id":157,"cat":"N","lvl":"aufbau","q":"Schreibe richtig: „Sie ist im höchst___ Maße zuverlässig.“ Welche Formen gibt es?","a":"in höchstem Maße oder im höchsten Maß – die Mischform „im höchsten Maße“ vermeidet man besser."},{"id":158,"cat":"R","lvl":"basis","q":"Nenne die Eselsbrücke für das/dass.","a":"„Dieses, jenes, welches – passt es? Dann schreib das mit einem s.“"},{"id":159,"cat":"R","lvl":"basis","q":"Nenne die Eselsbrücke für seit/seid.","a":"„seit mit t ist Zeit – seid mit d kommt von sein.“"},{"id":160,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für ss und ß.","a":"„Nach kurzem Vokal steht ss, nach langem Vokal oder Doppellaut das ß.“"},{"id":161,"cat":"R","lvl":"basis","q":"Nenne die Eselsbrücke für wieder/wider.","a":"„wieder mit ie heißt noch einmal – wider ohne e heißt gegen.“"},{"id":162,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für das Dehnungs-h.","a":"„Vor l, m, n und r – das Dehnungs-h ist da.“ (Zahl, Lehm, Sohn, Uhr)"},{"id":163,"cat":"R","lvl":"basis","q":"Nenne das Gedicht zu ck und tz.","a":"„Nach l, n, r – das ist doch klar – steht nie tz und nie ck. Auch nach zwei Vokalen nicht, das merke ich mir mit dem Gedicht.“ (Salz, Herz, Bank, Werk – aber auch: reizen, Kreuz, Schweiz)"},{"id":164,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für das lange i.","a":"„Das lange i schreibt man mit ie – doch Tiger, Kino, Maschine nie.“"},{"id":165,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die Großschreibung von Verben.","a":"„Steht ein Begleiter davor, schreib groß.“ (das Laufen, beim Essen, zum Lachen)"},{"id":166,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die Auslautprobe.","a":"„Verlängere das Wort, dann hörst du es sofort.“ (Hand → Hände, Korb → Körbe)"},{"id":167,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für ä und äu.","a":"„Suche das Verwandte.“ (Bäcker – backen, Häuser – Haus, Bäume – Baum)"},{"id":168,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für Tod/tot.","a":"„Der Tod ist ein Nomen, tot ist ein Adjektiv.“ (Er ist tot. – Der Tod kam schnell.)"},{"id":169,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für Mann/man.","a":"„Der Mann mit zwei n ist eine Person – man mit einem n meint irgendwen.“"},{"id":170,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für ihm/im.","a":"„ihm mit h ist ein Pronomen – im ohne h ist kurz für in dem.“"},{"id":171,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für viel/fiel.","a":"„viel mit v ist eine Menge – fiel mit f kommt von fallen.“"},{"id":172,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für Tageszeiten.","a":"„heute Abend groß – morgen früh klein.“"},{"id":173,"cat":"R","lvl":"basis","q":"Nenne den Merksatz für die Rechtschreibstrategien.","a":"„Ein Stier vergräbt gründlich Worte.“ – ein = Einzahl bilden, Stier = Steigern, vergräbt = Verlängern, gründlich = Grundform bilden, Worte = Wortfamilie suchen."},{"id":174,"cat":"R","lvl":"basis","q":"Was machst du, wenn du am Wortanfang „schp“ oder „scht“ hörst?","a":"„Höre ich am Wortanfang schp oder scht, schreibe ich sp oder st.“ (Spiel, Sport, Stein, Straße, Sprache)"},{"id":175,"cat":"R","lvl":"basis","q":"Was machst du, wenn du „kw“ hörst?","a":"„Höre ich kw, schreibe ich qu – denn das q braucht das u.“ (Quelle, Qualität, Quadrat, bequem) Ein q steht im Deutschen nie allein."},{"id":176,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für das Komma vor Nebensätzen.","a":"„Weil, dass, obwohl, damit – ein Komma kommt stets mit.“"},{"id":177,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für Doppelkonsonanten.","a":"„Kurz gesprochener Vokal – Doppelkonsonant ist die Wahl.“ (Sonne, Kanne, rennen)"},{"id":178,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für Zusammensetzungen mit drei gleichen Buchstaben.","a":"„Alle Buchstaben bleiben stehen.“ (Schifffahrt, Stalllaterne, Betttuch)"},{"id":179,"cat":"R","lvl":"basis","q":"Wie schreibt man „gar nicht“ – und wie lautet der bekannte Merksatz?","a":"Getrennt. „Gar nicht wird gar nicht zusammengeschrieben.“"},{"id":180,"cat":"R","lvl":"basis","q":"Welches Wort schreibt man oft fälschlich mit h nach dem ä? Nenne den Spruch.","a":"nämlich. „Wer nämlich mit h schreibt, ist dämlich.“ Dasselbe gilt für ziemlich."},{"id":181,"cat":"R","lvl":"basis","q":"Schreibt man „Paket“ mit ck? Nenne die Eselsbrücke.","a":"Nein, nur mit k. „Das Paket hat kein ck im Gepäck.“"},{"id":182,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für „Fahrrad“.","a":"„Fahren und Rad ergeben zwei r – Fahrrad fährt nur mit doppeltem r.“"},{"id":183,"cat":"R","lvl":"basis","q":"Nenne die Eselsbrücke für Wörter mit V.","a":"„Vater, Vetter, Vogel, Veilchen – merke sie dir für ein Weilchen.“ Dazu: viel, vier, Volk, vor."},{"id":184,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die Endungen -ig und -lich.","a":"„Häng ein e hinten dran, dann hörst du g und ch genau an.“ (lustig → lustige, freundlich → freundliche)"},{"id":185,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für das Komma bei „und“ und „oder“.","a":"„Und und oder nehmen das Komma fort.“ – In Aufzählungen steht davor kein Komma."},{"id":186,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die untrennbaren Vorsilben.","a":"„be, er, ent, ge, ver und zer – die lassen vom Verb nie ab, nie mehr.“ Sie werden immer gleich geschrieben und bleiben fest am Wort."},{"id":187,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die wörtliche Rede mit vorangestelltem Begleitsatz.","a":"„Erst der Doppelpunkt, dann geht’s los – Gänsefüßchen unten, Anfang groß.“ (Er sagte: „Wir gehen jetzt.“)"},{"id":188,"cat":"R","lvl":"basis","q":"Nenne die Merkregel für die Anführungszeichen im Deutschen.","a":"„Unten auf, oben zu – so zitierst du im Nu.“ („Text“)"},{"id":189,"cat":"R","lvl":"aufbau","q":"Nenne die Merkregel für die Endung -nis im Plural.","a":"„Bei -nis wird im Plural verdoppelt.“ (Ergebnis – Ergebnisse, Erlebnis – Erlebnisse)"},{"id":190,"cat":"R","lvl":"aufbau","q":"Nenne die Merkregel für die Anrede in Briefen.","a":"„Sie, Ihnen, Ihr schreibt man immer groß – bei du und dein hast du die Wahl.“"},{"id":191,"cat":"R","lvl":"aufbau","q":"Wann benutzt man „als“, wann „wie“ beim Vergleich?","a":"„Ungleich heißt als, gleich heißt wie.“ (Er ist größer als ich, aber genauso schnell wie du.)"},{"id":192,"cat":"R","lvl":"aufbau","q":"Warum gibt es „einzigste“ nicht? Nenne den Merksatz.","a":"„Einzig steht schon ganz allein – da passt kein Superlativ hinein.“"},{"id":193,"cat":"R","lvl":"aufbau","q":"Woran erkennst du, ob ein Wort mit „end“ oder „ent“ beginnt?","a":"Hat das Wort mit Ende, Schluss oder Beenden zu tun, schreibst du end: Endspurt, endgültig, beenden. Verben mit ent- haben nichts mit dem Ende zu tun, und die Vorsilbe ent- wird nicht betont: entkommen, entstehen, entdecken."},{"id":194,"cat":"R","lvl":"aufbau","q":"Nenne die Merkregel für Adjektive nach nichts, etwas, viel, wenig, alles.","a":"„Nach nichts, etwas, viel und wenig – schreib das Adjektiv groß, das ist wichtig.“ (nichts Neues, etwas Gutes). Nur „ander-“ bleibt klein."},{"id":195,"cat":"R","lvl":"aufbau","q":"Nenne die Merkregel für zwei Verben nebeneinander.","a":"„Verb und Verb – trenn sie fein: spazieren gehen muss getrennt sein.“"},{"id":196,"cat":"R","lvl":"aufbau","q":"Nenne den Reim für die typischen Nomen-Endungen.","a":"„Merke dir die Kleinigkeit: -ung, -schaft, -tum und -keit. Dann lernst du mit Sicherheit auch -chen, -sal, -nis und -heit.“ Wörter mit diesen Endungen sind Nomen und werden großgeschrieben."},{"id":197,"cat":"R","lvl":"aufbau","q":"Nenne die Merkregel für den Apostroph vor dem Genitiv-s.","a":"„Omas Kuchen ohne Strich – der Apostroph gehört da nicht.“ Ausnahme: bei Eigennamen zur Verdeutlichung (Andrea’s Bar) und bei Namen auf s, x, z (Hans’ Buch)."},{"id":198,"cat":"R","lvl":"aufbau","q":"Gilt die alte Regel „Trenne nie st, denn es tut ihm weh“ noch?","a":"Nein. „Seit Sechsundneunzig ist das vorbei – Kis-te trennt man jetzt entzwei.“"},{"id":199,"cat":"R","lvl":"aufbau","q":"Was passiert bei den Verkleinerungsformen -chen und -lein?","a":"„-chen und -lein machen die Dinge klein – doch groß bleibt das Nomen obendrein.“ (Haus → Häuschen, mit Umlaut, aber weiterhin großgeschrieben.)"}],"events":[{"id":0,"title":"BLITZRUNDE","text":"Nenne in 20 Sekunden drei Wörter mit ß. Geschafft? Rücke 3 Felder vor. Sonst 1 Feld zurück.","effect":{"type":"challenge","ok":3,"fail":-1}},{"id":1,"title":"WÖRTER-BOOST","text":"Dein Wortschatz explodiert. Rücke 4 Felder vor.","effect":{"type":"move","n":4}},{"id":2,"title":"TIPPFEHLER","text":"Die Autokorrektur hat zugeschlagen. Gehe 3 Felder zurück.","effect":{"type":"move","n":-3}},{"id":3,"title":"DIKTAT-DUELL","text":"Buchstabiere das Wort „Rhythmus“. Richtig? Rücke 4 Felder vor. Falsch? Bleib stehen.","effect":{"type":"challenge","ok":4,"fail":0}},{"id":4,"title":"PLATZTAUSCH","text":"Tausche deine Position mit der Spielerin oder dem Spieler, die oder der am weitesten vorne ist.","effect":{"type":"swap","with":"leader"}},{"id":5,"title":"ZUSATZWURF","text":"Du hast Glück. Würfle sofort noch einmal und ziehe erneut.","effect":{"type":"reroll"}},{"id":6,"title":"KURZE PAUSE","text":"Du musst noch einmal nachschlagen. Setze einmal aus.","effect":{"type":"skip","n":1}},{"id":7,"title":"JOKER GEFUNDEN","text":"Bei deiner nächsten Aufgabe darfst du die Kategorie frei wählen. Lege die Karte vor dich.","effect":{"type":"token","token":"joker"}},{"id":8,"title":"BLITZRUNDE II","text":"Nenne drei Wörter mit Doppelkonsonant. Geschafft? Rücke 3 Felder vor.","effect":{"type":"challenge","ok":3,"fail":0}},{"id":9,"title":"RETTUNGSSCHIRM","text":"Wenn du deine nächste Aufgabe falsch löst, darfst du trotzdem stehen bleiben.","effect":{"type":"token","token":"retry"}},{"id":10,"title":"RÜCKWÄRTSGANG","text":"Gehe zurück auf das letzte weiße Joker-Feld hinter dir.","effect":{"type":"backToJoker"}},{"id":11,"title":"LEITER-SPUR","text":"Rücke bis auf das nächste Leiterfeld vor – die Leiter darfst du diesmal aber nicht benutzen.","effect":{"type":"toNextLadder"}},{"id":12,"title":"SCHLANGEN-ALARM","text":"Ein Fehler hat sich eingeschlichen. Gehe 2 Felder zurück.","effect":{"type":"move","n":-2}},{"id":13,"title":"BUCHSTABENSALAT","text":"Aus den Buchstaben M-O-S-M-E-R wird eine Jahreszeit. Wie heißt sie? (Sommer) Richtig? Rücke 3 Felder vor.","effect":{"type":"challenge","ok":3,"fail":0}},{"id":14,"title":"TEAM-FRAGE","text":"Die Person links von dir nennt dir ein Wort zum Buchstabieren. Richtig? 3 vor. Falsch? 2 zurück.","effect":{"type":"challenge","ok":3,"fail":-2}},{"id":15,"title":"GROSS ODER KLEIN?","text":"Wie schreibt man „beim laufen“ richtig? (beim Laufen) Richtig? Rücke 2 Felder vor.","effect":{"type":"challenge","ok":2,"fail":0}},{"id":16,"title":"TURBO","text":"Volle Konzentration. Rücke 5 Felder vor.","effect":{"type":"move","n":5}},{"id":17,"title":"DENKPAUSE","text":"Erkläre die Regel für das/dass. Richtig? Rücke 3 Felder vor. Sonst 2 zurück.","effect":{"type":"challenge","ok":3,"fail":-2}},{"id":18,"title":"GLÜCKSSTRÄHNE","text":"Alle anderen Mitspielenden gehen 1 Feld zurück.","effect":{"type":"othersMove","n":-1}},{"id":19,"title":"FAIRPLAY","text":"Schenke einer Person deiner Wahl 2 Felder Vorsprung – und rücke selbst 2 Felder vor.","effect":{"type":"gift","self":2,"other":2}},{"id":20,"title":"LESE-LUPE","text":"Du entdeckst einen Fehler im Diktat. Rücke 3 Felder vor ODER lasse eine Person deiner Wahl einmal aussetzen.","effect":{"type":"choice","options":[{"label":"3 Felder vor","effect":{"type":"move","n":3}},{"label":"Jemanden aussetzen lassen","effect":{"type":"skipOther","n":1}}]}},{"id":21,"title":"WORT-WIRBEL","text":"Die Buchstaben wirbeln durcheinander. Tausche deinen Platz mit der Person, die am weitesten hinten liegt.","effect":{"type":"swap","with":"last"}},{"id":22,"title":"BIBLIOTHEKS-PAUSE","text":"Hier gilt absolute Ruhe. Setze einmal aus – dafür können dir Schlangen bis zu deinem nächsten Zug nichts anhaben.","effect":{"type":"skipShield","n":1}},{"id":23,"title":"TINTENKLECKS","text":"Ein Klecks verdeckt dein wichtigstes Wort. Gehe 4 Felder zurück und löse dort die Aufgabe des Feldes.","effect":{"type":"move","n":-4}},{"id":24,"title":"DUDEN-NACHSCHLAG","text":"Behalte diese Karte. Einmal im Spiel darfst du eine falsch beantwortete Aufgabe wiederholen.","effect":{"type":"token","token":"retry"}},{"id":25,"title":"SILBEN-TANZ","text":"Klatsche die Silben deines Vornamens. Für jede Silbe rückst du 1 Feld vor.","effect":{"type":"syllables"}}],"board":[{"type":"start"},{"type":"cat","cat":"B"},{"type":"cat","cat":"G"},{"type":"ladder","target":16},{"type":"cat","cat":"N"},{"type":"cat","cat":"R"},{"type":"event"},{"type":"cat","cat":"B"},{"type":"cat","cat":"G"},{"type":"cat","cat":"N"},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"cat","cat":"G"},{"type":"event"},{"type":"cat","cat":"N"},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"cat","cat":"G"},{"type":"joker"},{"type":"cat","cat":"N"},{"type":"cat","cat":"B"},{"type":"ladder","target":38},{"type":"cat","cat":"R"},{"type":"cat","cat":"N"},{"type":"event"},{"type":"cat","cat":"G"},{"type":"cat","cat":"B"},{"type":"snake","target":9},{"type":"cat","cat":"R"},{"type":"joker"},{"type":"ladder","target":49},{"type":"cat","cat":"G"},{"type":"cat","cat":"N"},{"type":"event"},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"joker"},{"type":"cat","cat":"G"},{"type":"cat","cat":"N"},{"type":"snake","target":19},{"type":"cat","cat":"R"},{"type":"cat","cat":"B"},{"type":"ladder","target":62},{"type":"joker"},{"type":"cat","cat":"N"},{"type":"cat","cat":"G"},{"type":"event"},{"type":"joker"},{"type":"cat","cat":"B"},{"type":"cat","cat":"N"},{"type":"cat","cat":"R"},{"type":"cat","cat":"G"},{"type":"event"},{"type":"cat","cat":"N"},{"type":"snake","target":34},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"joker"},{"type":"cat","cat":"N"},{"type":"cat","cat":"G"},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"ladder","target":77},{"type":"cat","cat":"N"},{"type":"event"},{"type":"cat","cat":"G"},{"type":"cat","cat":"B"},{"type":"cat","cat":"R"},{"type":"snake","target":48},{"type":"joker"},{"type":"cat","cat":"N"},{"type":"snake","target":53},{"type":"joker"},{"type":"event"},{"type":"cat","cat":"B"},{"type":"cat","cat":"G"},{"type":"joker"},{"type":"cat","cat":"N"},{"type":"cat","cat":"R"},{"type":"ziel"}]};
+/* ====================== Icons ====================== */
+const ICON = {
+  shield:'<path d="M12 2 3.5 6v6.2c0 5.2 3.6 9.3 8.5 10.6 4.9-1.3 8.5-5.4 8.5-10.6V6L12 2z"/><path d="M8 12.2l2.6 2.6L16 9.4" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  lupe:'<circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.2 15.2 21 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  bricks:'<rect x="2.4" y="4" width="8.6" height="5.4" rx="1.2"/><rect x="12.6" y="4" width="8.6" height="5.4" rx="1.2"/><rect x="7.5" y="10.6" width="8.6" height="5.4" rx="1.2"/><rect x="2.4" y="17.2" width="8.6" height="5.4" rx="1.2"/><rect x="12.6" y="17.2" width="8.6" height="5.4" rx="1.2"/>',
+  bulb:'<circle cx="12" cy="9.6" r="5.3"/><rect x="9.2" y="15" width="5.6" height="5.3" rx="1.1"/><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 1.4v2.2M4.6 4.4l1.6 1.6M19.4 4.4l-1.6 1.6"/></g>',
+  bolt:'<path d="M13.4 1.6 4.2 13.4h5.1L8.1 22.4l10.2-12.2h-5.4z"/>',
+  quest:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><text x="12" y="17" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor">?</text>',
+  ladder:'<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M7.5 2v20M16.5 2v20M7.5 7h9M7.5 12h9M7.5 17h9"/></g>',
+  snake:'<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 21c7-2 1-6 6-8s5-5 5-5"/></g><circle cx="17.4" cy="6.6" r="2.5" fill="currentColor"/>',
+  flag:'<g fill="currentColor"><rect x="5" y="2" width="2" height="20" rx="1"/><path d="M7.6 3.2 19 6.4 7.6 9.9z"/></g>',
+  goal:'<g fill="currentColor"><rect x="4" y="2" width="2" height="20" rx="1"/></g><g><rect x="6.6" y="3" width="4" height="4" fill="currentColor"/><rect x="14.6" y="3" width="4" height="4" fill="currentColor"/><rect x="10.6" y="7" width="4" height="4" fill="currentColor"/><rect x="6.6" y="11" width="4" height="4" fill="currentColor"/><rect x="14.6" y="11" width="4" height="4" fill="currentColor"/></g>'
+};
+const svg = (n, cls) => `<svg viewBox="0 0 24 24" fill="currentColor" class="${cls||''}">${ICON[n]}</svg>`;
+
+const PCOLORS = ['#2F6BE4', '#E03050', '#17A97A', '#FF7A2F'];
+const PNAMES  = ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4'];
+
+/* ====================== Zustand ====================== */
+const S = {
+  players: [], turn: 0, started: false, busy: false,
+  filterCats: ['B', 'G', 'N', 'R'], filterLvls: ['basis', 'aufbau'],
+  decks: {}, eventDeck: [], mistakes: [], rolls: 0
+};
+
+const el = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ---- Stapel: erschoepfte Stapel werden neu gemischt ---- */
+function buildDecks() {
+  S.decks = {};
+  for (const c of ['B', 'G', 'N', 'R']) {
+    const pool = DATA.cards.filter(k => k.cat === c
+      && S.filterCats.includes(k.cat) && S.filterLvls.includes(k.lvl));
+    S.decks[c] = shuffle(pool);
+  }
+  S.eventDeck = shuffle(DATA.events);
+}
+
+function availableCats() {
+  return ['B', 'G', 'N', 'R'].filter(c => (S.decks[c] || []).length > 0 || countPool(c) > 0);
+}
+function countPool(c) {
+  return DATA.cards.filter(k => k.cat === c && S.filterCats.includes(c) && S.filterLvls.includes(k.lvl)).length;
+}
+function drawCard(cat) {
+  if (!S.decks[cat] || !S.decks[cat].length) {
+    const pool = DATA.cards.filter(k => k.cat === cat
+      && S.filterCats.includes(cat) && S.filterLvls.includes(k.lvl));
+    if (!pool.length) return null;
+    S.decks[cat] = shuffle(pool);
+  }
+  return S.decks[cat].shift();
+}
+function drawEvent() {
+  if (!S.eventDeck.length) S.eventDeck = shuffle(DATA.events);
+  return S.eventDeck.shift();
+}
+
+/* ====================== Brett ====================== */
+/* Feld n -> Rasterposition. Zeile 0 = unten. Schlangenlinie. */
+function cellRC(n) {
+  const row = Math.floor((n - 1) / 10), idx = (n - 1) % 10;
+  return { col: row % 2 === 0 ? idx : 9 - idx, row };
+}
+/* Reihenfolge im DOM: oben beginnend */
+function domOrder() {
+  const out = [];
+  for (let r = 7; r >= 0; r--) {
+    const base = r * 10;
+    const nums = [];
+    for (let i = 1; i <= 10; i++) nums.push(base + i);
+    out.push(...(r % 2 === 0 ? nums : nums.slice().reverse()));
+  }
+  return out;
+}
+
+function cellLabel(f, n) {
+  switch (f.type) {
+    case 'start':  return { cls: 'start',  icon: 'flag',   txt: 'START' };
+    case 'ziel':   return { cls: 'ziel',   icon: 'goal',   txt: 'ZIEL' };
+    case 'ladder': return { cls: 'ladder', icon: 'ladder', txt: '→ ' + f.target };
+    case 'snake':  return { cls: 'snake',  icon: 'snake',  txt: '→ ' + f.target };
+    case 'event':  return { cls: 'event',  icon: 'bolt',   txt: 'Ereignis' };
+    case 'joker':  return { cls: 'joker',  icon: 'quest',  txt: 'Joker' };
+    default:       return { cls: 'cat-' + f.cat, icon: DATA.cats[f.cat].icon, txt: DATA.cats[f.cat].name };
+  }
+}
+
+function renderBoard() {
+  const b = el('board');
+  b.querySelectorAll('.cell').forEach(x => x.remove());
+  for (const n of domOrder()) {
+    const f = DATA.board[n - 1], L = cellLabel(f, n);
+    const d = document.createElement('div');
+    d.className = 'cell ' + L.cls;
+    d.id = 'c' + n;
+    d.innerHTML = `<span class="num">${n}</span>${svg(L.icon)}<span class="lbl">${L.txt}</span><div class="pawns"></div>`;
+    b.appendChild(d);
+  }
+  drawOverlay();
+  renderPawns();
+}
+
+/* Leitern und Schlangen als SVG-Linien ueber dem Raster */
+function centerOf(n) {
+  const { col, row } = cellRC(n);
+  return { x: (col + 0.5) * 100, y: (7 - row + 0.5) * 90 };
+}
+function drawOverlay() {
+  const o = el('ovl');
+  let s = '';
+  DATA.board.forEach((f, i) => {
+    const n = i + 1;
+    if (f.type !== 'ladder' && f.type !== 'snake') return;
+    const a = centerOf(n), b = centerOf(f.target);
+    if (f.type === 'ladder') {
+      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+      const nx = -dy / L * 11, ny = dx / L * 11;
+      s += `<line x1="${a.x + nx}" y1="${a.y + ny}" x2="${b.x + nx}" y2="${b.y + ny}" stroke="#FF7A2F" stroke-width="4" stroke-linecap="round" opacity=".92"/>`;
+      s += `<line x1="${a.x - nx}" y1="${a.y - ny}" x2="${b.x - nx}" y2="${b.y - ny}" stroke="#FF7A2F" stroke-width="4" stroke-linecap="round" opacity=".92"/>`;
+      const steps = Math.max(3, Math.round(L / 30));
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, px = a.x + dx * t, py = a.y + dy * t;
+        s += `<line x1="${px + nx}" y1="${py + ny}" x2="${px - nx}" y2="${py - ny}" stroke="#FF7A2F" stroke-width="3.2" stroke-linecap="round" opacity=".92"/>`;
+      }
+    } else {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+      const ox = -dy / L * 42, oy = dx / L * 42;
+      s += `<path d="M${a.x} ${a.y} Q${mx + ox} ${my + oy} ${b.x} ${b.y}" fill="none" stroke="#E03050" stroke-width="9" stroke-linecap="round" opacity=".88"/>`;
+      s += `<circle cx="${a.x}" cy="${a.y}" r="8" fill="#E03050" opacity=".95"/>`;
+    }
+  });
+  o.innerHTML = s;
+}
+
+function renderPawns() {
+  document.querySelectorAll('.pawns').forEach(p => p.innerHTML = '');
+  S.players.forEach((p, i) => {
+    const host = document.querySelector('#c' + p.pos + ' .pawns');
+    if (!host) return;
+    const d = document.createElement('div');
+    d.className = 'pawn'; d.id = 'pawn' + i;
+    d.style.background = p.color;
+    d.textContent = i + 1;
+    host.appendChild(d);
+  });
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
+  const cur = S.players[S.turn];
+  if (cur) el('c' + cur.pos)?.classList.add('active');
+}
+
+/* ====================== Anzeige ====================== */
+function renderPlayers() {
+  el('players').innerHTML = S.players.map((p, i) => `
+    <div class="player ${i === S.turn ? 'turn' : ''}">
+      <span class="dot" style="background:${p.color}"></span>
+      <span>${p.name}</span>
+      ${p.cpu ? '<span class="tag">CPU</span>' : ''}
+      ${p.skip > 0 ? '<span class="tag">Pause</span>' : ''}
+      ${p.tokens.joker ? '<span class="tag">Joker</span>' : ''}
+      ${p.tokens.retry ? '<span class="tag">Rettung</span>' : ''}
+      <span class="pos">${p.pos}</span>
+    </div>`).join('');
+}
+
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function renderDie(v) {
+  el('die').innerHTML = Array.from({ length: 9 }, (_, i) =>
+    `<span class="pip ${PIPS[v].includes(i) ? '' : 'off'}"></span>`).join('');
+}
+
+function log(msg, hi) {
+  const d = document.createElement('div');
+  if (hi) d.className = 'hi';
+  d.textContent = msg;
+  el('log').prepend(d);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ====================== Dialoge ====================== */
+function openModal(html) { el('modal').innerHTML = html; el('scrim').hidden = false; }
+function closeModal() { el('scrim').hidden = true; el('modal').innerHTML = ''; }
+
+function catHead(cat, lvl) {
+  const c = DATA.cats[cat];
+  return `<div class="head" style="background:${c.color};color:${c.fg}">
+    ${svg(c.icon)}<span class="t">${c.name}</span>
+    ${lvl ? `<span class="lvl">${lvl === 'basis' ? 'Klasse 5–6' : 'Klasse 7–8'}</span>` : ''}
+  </div>`;
+}
+
+const CPU_HIT  = 0.68;   // Trefferquote der Computergegner
+const CPU_READ = 3500;   // Grundzeit zum Miträtseln, bevor die Lösung erscheint
+const CPU_SHOW = 3200;   // Grundzeit, die die Lösung stehen bleibt
+
+/* Tempo der Computerzüge: Faktor auf die Grundzeiten, 0 = auf Klick warten */
+const SPEEDS = [
+  { key: 'normal', label: 'Tempo: normal',  f: 1 },
+  { key: 'slow',   label: 'Tempo: langsam', f: 1.8 },
+  { key: 'manual', label: 'Tempo: manuell', f: 0 }
+];
+S.speed = 0;
+const speedF = () => SPEEDS[S.speed].f;
+
+/* Balken: laeuft ab, laesst sich anhalten und abkuerzen */
+const ticker = ms => speedF()
+  ? `<div class="tick"><i id="cpuBar" style="animation-duration:${Math.round(ms * speedF())}ms"></i></div>`
+  : '';
+
+function pauseButtons(skipLabel) {
+  return speedF()
+    ? `<button class="btn ghost" id="cpuPause">Pause</button>
+       <button class="btn ghost" id="cpuSkip">${skipLabel}</button>`
+    : `<button class="btn" id="cpuSkip">${skipLabel}</button>`;
+}
+
+/* Wartet; Pause haelt den Ablauf an, „Weiter“ kuerzt ihn ab. */
+function waitOrSkip(ms) {
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; clearTimeout(timer); S.paused = false; res(); } };
+
+    const skip = el('cpuSkip');
+    if (skip) skip.onclick = fin;
+
+    if (!speedF()) return;                       // manuelles Tempo: nur auf Klick
+
+    let remaining = Math.round(ms * speedF()), t0 = Date.now(), timer = null;
+    const bar = el('cpuBar'), btn = el('cpuPause');
+
+    const run   = () => { t0 = Date.now(); timer = setTimeout(fin, remaining);
+                          if (bar) bar.style.animationPlayState = 'running'; };
+    const halt  = () => { clearTimeout(timer); remaining -= Date.now() - t0;
+                          if (bar) bar.style.animationPlayState = 'paused'; };
+    run();
+
+    S.togglePause = () => {
+      if (done) return;
+      S.paused = !S.paused;
+      S.paused ? halt() : run();
+      if (btn) { btn.textContent = S.paused ? 'Weiterlaufen' : 'Pause'; btn.classList.toggle('on', S.paused); }
+    };
+    if (btn) btn.onclick = S.togglePause;
+  });
+}
+
+/* Karte zeigen; liefert true (richtig) oder false */
+function askCard(card, who) {
+  if (who.cpu) return cpuCard(card, who);
+  return new Promise(resolve => {
+    const show = () => {
+      openModal(`${catHead(card.cat, card.lvl)}
+        <div class="body">
+          <div class="q">${card.q}</div>
+          <div class="sol"><span class="cap">LÖSUNG</span>${card.a}</div>
+        </div>
+        <div class="acts">
+          <button class="btn ok" id="mOk">Richtig</button>
+          <button class="btn no" id="mNo">Falsch</button>
+        </div>
+        <div class="hint">${who.name} bewertet sich selbst – oder die Gruppe entscheidet gemeinsam.</div>`);
+      el('mOk').onclick = () => { closeModal(); resolve(true); };
+      el('mNo').onclick = () => { closeModal(); resolve(false); };
+    };
+    openModal(`${catHead(card.cat, card.lvl)}
+      <div class="body"><div class="q">${card.q}</div></div>
+      <div class="acts"><button class="btn" id="mShow">Lösung zeigen</button></div>
+      <div class="hint">${who.name} ist an der Reihe. Erst laut antworten, dann die Lösung aufdecken.</div>`);
+    el('mShow').onclick = show;
+  });
+}
+
+/* Computerzug in zwei Phasen: erst mitraten, dann vergleichen */
+async function cpuCard(card, who) {
+  const ok = Math.random() < CPU_HIT;
+
+  openModal(`${catHead(card.cat, card.lvl)}
+    <div class="body">
+      <div class="q">${card.q}</div>
+      ${ticker(CPU_READ)}
+    </div>
+    <div class="acts">${pauseButtons('Lösung zeigen')}</div>
+    <div class="hint"><b>${who.name}</b> überlegt – rate ruhig mit.
+      ${speedF() ? 'Mit <b>Pause</b> oder der Leertaste hältst du an.' : ''}</div>`);
+  await waitOrSkip(CPU_READ);
+
+  openModal(`${catHead(card.cat, card.lvl)}
+    <div class="body">
+      <div class="q">${card.q}</div>
+      <div class="sol"><span class="cap">LÖSUNG</span>${card.a}</div>
+      ${ticker(CPU_SHOW)}
+    </div>
+    <div class="acts">${pauseButtons('Weiter')}</div>
+    <div class="hint"><b style="color:${ok ? '#17A97A' : '#E03050'}">${who.name} antwortet ${ok ? 'richtig' : 'falsch'}.</b>
+      ${speedF() ? 'Zum Nachlesen <b>Pause</b> drücken oder die Leertaste.' : 'Weiter, wenn du so weit bist.'}</div>`);
+  await waitOrSkip(CPU_SHOW);
+
+  closeModal();
+  return ok;
+}
+
+function chooseCategory(who) {
+  const cats = availableCats();
+  if (who.cpu) return Promise.resolve(cats[rnd(cats.length)]);
+  return new Promise(resolve => {
+    openModal(`<div class="head" style="background:#14172E">${svg('quest')}<span class="t">Kategorie wählen</span></div>
+      <div class="body">
+        <div class="q" style="font-size:16px">${who.name}, welche Kategorie möchtest du?</div>
+        <div class="chips" style="margin-top:16px">
+          ${cats.map(c => `<button class="chip on c-${c}" data-c="${c}">${DATA.cats[c].name}</button>`).join('')}
+        </div>
+      </div>`);
+    el('modal').querySelectorAll('[data-c]').forEach(b =>
+      b.onclick = () => { closeModal(); resolve(b.dataset.c); });
+  });
+}
+
+function showEvent(ev, who) {
+  const e = ev.effect;
+  if (who && who.cpu) {
+    const res = {};
+    if (e.type === 'challenge') res.ok = Math.random() < CPU_HIT;
+    if (e.type === 'choice')    res.option = rnd(e.options.length);
+    if (e.type === 'syllables') res.syll = 2 + rnd(2);
+    const note = e.type === 'challenge'
+      ? `<b style="color:${res.ok ? '#17A97A' : '#E03050'}">${who.name} ${res.ok ? 'schafft es' : 'schafft es nicht'}.</b>`
+      : `<b>${who.name}</b> führt die Aktion aus.`;
+    openModal(`<div class="head" style="background:#3B2E6E;color:#FFD429">${svg('bolt')}<span class="t">${ev.title}</span></div>
+      <div class="body">
+        <div class="q" style="font-size:16.5px;font-weight:600;line-height:1.5">${ev.text}</div>
+        ${ticker(CPU_SHOW)}
+      </div>
+      <div class="acts">${pauseButtons('Weiter')}</div>
+      <div class="hint">${note}</div>`);
+    return waitOrSkip(CPU_SHOW).then(() => { closeModal(); return res; });
+  }
+  return new Promise(resolve => {
+    let acts = `<button class="btn" id="evOk">Weiter</button>`;
+    if (e.type === 'challenge') acts = `<button class="btn ok" id="evY">Geschafft</button><button class="btn no" id="evN">Nicht geschafft</button>`;
+    if (e.type === 'choice')    acts = e.options.map((o, i) => `<button class="btn" data-o="${i}">${o.label}</button>`).join('');
+    if (e.type === 'syllables') acts = [1,2,3,4,5].map(k => `<button class="btn small" data-s="${k}">${k}</button>`).join('');
+
+    openModal(`<div class="head" style="background:#3B2E6E;color:#FFD429">${svg('bolt')}<span class="t">${ev.title}</span></div>
+      <div class="body"><div class="q" style="font-size:16.5px;font-weight:600;line-height:1.5">${ev.text}</div></div>
+      <div class="acts">${acts}</div>
+      ${e.type === 'syllables' ? '<div class="hint">Wie viele Silben hat dein Vorname?</div>' : ''}`);
+
+    const m = el('modal');
+    m.querySelector('#evOk') && (m.querySelector('#evOk').onclick = () => { closeModal(); resolve({}); });
+    m.querySelector('#evY')  && (m.querySelector('#evY').onclick  = () => { closeModal(); resolve({ ok: true }); });
+    m.querySelector('#evN')  && (m.querySelector('#evN').onclick  = () => { closeModal(); resolve({ ok: false }); });
+    m.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { closeModal(); resolve({ option: +b.dataset.o }); });
+    m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { closeModal(); resolve({ syll: +b.dataset.s }); });
+  });
+}
+
+function pickPlayer(title, exclude, who) {
+  const opts = S.players.map((p, i) => ({ p, i })).filter(o => o.i !== exclude);
+  if (who && who.cpu) return Promise.resolve(opts[rnd(opts.length)].i);
+  return new Promise(resolve => {
+    openModal(`<div class="head" style="background:#14172E">${svg('quest')}<span class="t">${title}</span></div>
+      <div class="body"><div class="chips">
+        ${opts.map(o => `<button class="chip on" data-p="${o.i}">${o.p.name}</button>`).join('')}
+      </div></div>`);
+    el('modal').querySelectorAll('[data-p]').forEach(b =>
+      b.onclick = () => { closeModal(); resolve(+b.dataset.p); });
+  });
+}
+
+/* ====================== Bewegung ====================== */
+function clampPos(n) { return Math.max(1, Math.min(80, n)); }
+
+async function stepTo(pi, target, hop) {
+  const p = S.players[pi];
+  target = clampPos(target);
+  const dir = target > p.pos ? 1 : -1;
+  while (p.pos !== target) {
+    p.pos += dir;
+    renderPawns();
+    if (hop) { el('pawn' + pi)?.classList.add('hop'); }
+    await sleep(hop ? 110 : 45);
+    el('pawn' + pi)?.classList.remove('hop');
+  }
+  renderPawns(); renderPlayers();
+}
+
+async function moveBy(pi, n, why) {
+  if (!n) return;
+  const p = S.players[pi];
+  const to = clampPos(p.pos + n);
+  if (to === p.pos) return;
+  log(`${p.name}: ${n > 0 ? '+' : ''}${n} Felder${why ? ' (' + why + ')' : ''} → Feld ${to}`);
+  await stepTo(pi, to, false);
+}
+
+/* ====================== Ereigniseffekte ====================== */
+async function applyEffect(pi, e, res) {
+  const p = S.players[pi];
+  switch (e.type) {
+    case 'move':      await moveBy(pi, e.n, 'Ereignis'); break;
+    case 'challenge': await moveBy(pi, res.ok ? e.ok : e.fail, res.ok ? 'geschafft' : 'nicht geschafft'); break;
+    case 'skip':      p.skip += e.n; log(`${p.name} setzt einmal aus.`); break;
+    case 'skipShield':p.skip += e.n; p.tokens.shield = true; log(`${p.name} setzt aus, ist aber geschützt.`); break;
+    case 'reroll':    p.extraRoll = true; log(`${p.name} darf noch einmal würfeln.`); break;
+    case 'token':     p.tokens[e.token] = true;
+                      log(`${p.name} erhält ${e.token === 'joker' ? 'einen Joker' : 'eine Rettung'}.`); break;
+    case 'othersMove':
+      for (let i = 0; i < S.players.length; i++) if (i !== pi) await moveBy(i, e.n, 'Glückssträhne');
+      break;
+    case 'gift': {
+      if (S.players.length < 2) { await moveBy(pi, e.self, 'Fairplay'); break; }
+      const t = await pickPlayer('Wem schenkst du 2 Felder?', pi, p);
+      await moveBy(t, e.other, 'Geschenk');
+      await moveBy(pi, e.self, 'Fairplay');
+      break;
+    }
+    case 'choice': {
+      const o = e.options[res.option ?? 0];
+      await applyEffect(pi, o.effect, res);
+      break;
+    }
+    case 'skipOther': {
+      if (S.players.length < 2) break;
+      const t = await pickPlayer('Wer muss aussetzen?', pi, p);
+      S.players[t].skip += e.n;
+      log(`${S.players[t].name} muss aussetzen.`);
+      break;
+    }
+    case 'swap': {
+      if (S.players.length < 2) break;
+      const others = S.players.map((q, i) => ({ q, i })).filter(o => o.i !== pi);
+      const pick = e.with === 'leader'
+        ? others.reduce((a, b) => b.q.pos > a.q.pos ? b : a)
+        : others.reduce((a, b) => b.q.pos < a.q.pos ? b : a);
+      const tmp = p.pos; p.pos = pick.q.pos; pick.q.pos = tmp;
+      log(`${p.name} tauscht den Platz mit ${pick.q.name}.`);
+      renderPawns(); renderPlayers();
+      break;
+    }
+    case 'backToJoker': {
+      let t = p.pos - 1;
+      while (t > 1 && DATA.board[t - 1].type !== 'joker') t--;
+      await stepTo(pi, t, false);
+      log(`${p.name} geht zurück auf Feld ${t}.`);
+      break;
+    }
+    case 'toNextLadder': {
+      let t = p.pos + 1;
+      while (t < 80 && DATA.board[t - 1].type !== 'ladder') t++;
+      if (DATA.board[t - 1].type === 'ladder') {
+        await stepTo(pi, t, false);
+        p.skipLadder = true;
+        log(`${p.name} rückt vor auf Leiterfeld ${t} – ohne die Leiter zu benutzen.`);
+      }
+      break;
+    }
+    case 'syllables': await moveBy(pi, res.syll || 1, 'Silben'); break;
+  }
+}
+
+/* ====================== Feldauswertung ====================== */
+async function resolveField(pi) {
+  const p = S.players[pi];
+  const f = DATA.board[p.pos - 1];
+
+  if (p.pos === 80) { await finish(pi); return; }
+
+  if (f.type === 'snake') {
+    await sleep(230);
+    log(`${p.name} rutscht auf Feld ${f.target} herunter.`, true);
+    await stepTo(pi, f.target, false);
+    return;
+  }
+
+  if (f.type === 'event') {
+    const ev = drawEvent();
+    log(`${p.name} zieht: ${ev.title}`, true);
+    const res = await showEvent(ev, p);
+    await applyEffect(pi, ev.effect, res);
+    if (p.pos === 80) { await finish(pi); return; }
+    const nf = DATA.board[p.pos - 1];
+    if (nf.type === 'snake') {
+      log(`${p.name} landet auf einer Schlange.`, true);
+      await stepTo(pi, nf.target, false);
+    }
+    return;
+  }
+
+  /* Kategorie bestimmen */
+  let cat;
+  if (f.type === 'cat') cat = f.cat;
+  else cat = await chooseCategory(p);          // Joker, Leiter, Start
+  if (!S.filterCats.includes(cat)) cat = S.filterCats[rnd(S.filterCats.length)];
+
+  const card = drawCard(cat);
+  if (!card) { log('Keine Karten mehr in diesem Stapel.'); return; }
+
+  let ok = await askCard(card, p);
+
+  if (!ok && p.tokens.retry) {
+    p.tokens.retry = false;
+    log(`${p.name} setzt die Rettung ein und bleibt stehen.`, true);
+    renderPlayers();
+    return;
+  }
+
+  if (ok) {
+    log(`${p.name}: richtig.`, true);
+    if (f.type === 'ladder' && !p.skipLadder) {
+      log(`${p.name} klettert die Leiter hinauf auf Feld ${f.target}.`, true);
+      await stepTo(pi, f.target, true);
+      if (p.pos === 80) { await finish(pi); return; }
+    } else if (f.type === 'joker') {
+      await moveBy(pi, 1, 'Joker-Bonus');
+      if (p.pos === 80) { await finish(pi); return; }
+    }
+  } else {
+    S.mistakes.push({ player: p.name, cat: card.cat, q: card.q, a: card.a });
+    log(`${p.name}: falsch – 2 Felder zurück.`);
+    await moveBy(pi, -2, 'falsch');
+    const nf = DATA.board[p.pos - 1];
+    if (nf.type === 'snake') { await stepTo(pi, nf.target, false); log(`Und noch eine Schlange!`, true); }
+  }
+  p.skipLadder = false;
+}
+
+/* ====================== Zug ====================== */
+async function takeTurn() {
+  if (S.busy || !S.started) return;
+  const pi = S.turn, p = S.players[pi];
+
+  if (p.skip > 0) {
+    p.skip--; p.tokens.shield = false;
+    log(`${p.name} setzt aus.`);
+    renderPlayers();
+    nextPlayer(); maybeCpu();
+    return;
+  }
+
+  S.busy = true; el('btnRoll').disabled = true;
+
+  const v = 1 + rnd(6);
+  S.rolls++;
+  el('die').classList.add('roll');
+  await sleep(180); renderDie(v);
+  await sleep(320); el('die').classList.remove('roll');
+  log(`${p.name} würfelt ${v}.`);
+
+  await stepTo(pi, p.pos + v, true);
+  await sleep(160);
+  await resolveField(pi);
+
+  if (!S.started) { S.busy = false; return; }
+
+  if (p.extraRoll) {
+    p.extraRoll = false;
+    log(`${p.name} ist noch einmal dran.`, true);
+    S.busy = false; el('btnRoll').disabled = false;
+    maybeCpu();
+    return;
+  }
+
+  nextPlayer();
+  S.busy = false; el('btnRoll').disabled = false;
+  maybeCpu();
+}
+
+function nextPlayer() {
+  S.turn = (S.turn + 1) % S.players.length;
+  renderPlayers(); renderPawns();
+}
+
+/* Computergegner: beantwortet Karten mit fester Trefferquote */
+function maybeCpu() {
+  const p = S.players[S.turn];
+  if (S.started && p && p.cpu) setTimeout(() => takeTurn(), 620);
+}
+
+/* ====================== Spielende ====================== */
+async function finish(pi) {
+  const p = S.players[pi];
+  S.started = false;
+  el('btnRoll').disabled = true;
+  log(`${p.name} erreicht das Ziel!`, true);
+
+  const list = S.mistakes.length
+    ? `<h2 style="margin:18px 0 10px">Fehlerprotokoll (${S.mistakes.length})</h2>
+       <ul class="report">${S.mistakes.map(m => `<li><b>${m.q}</b><span>${m.a}</span><span style="display:block;margin-top:3px;font-size:11.5px">${m.player} · ${DATA.cats[m.cat].name}</span></li>`).join('')}</ul>`
+    : `<p style="margin-top:16px;color:#8A93A8">Keine falschen Antworten – stark!</p>`;
+
+  openModal(`<div class="head" style="background:#14172E;color:#FFD429">${svg('goal')}<span class="t">Spielende</span></div>
+    <div class="body report">
+      <div class="winner">
+        <div style="font-size:13px;color:#8A93A8;text-transform:uppercase;letter-spacing:1px">Gewonnen hat</div>
+        <div class="big" style="color:${p.color}">${p.name}</div>
+        <div style="font-size:13px;color:#8A93A8">nach ${S.rolls} Würfen</div>
+      </div>
+      ${list}
+    </div>
+    <div class="acts">
+      <button class="btn ghost" onclick="window.print()">Protokoll drucken</button>
+      <button class="btn" id="fNew">Neues Spiel</button>
+    </div>`);
+  el('fNew').onclick = () => { closeModal(); setupScreen(); };
+}
+
+/* ====================== Startbildschirm ====================== */
+let setupCfg = { n: 2, cpu: [false, false, false, false], cats: ['B','G','N','R'], lvls: ['basis','aufbau'] };
+
+function poolSize(cats, lvls) {
+  return DATA.cards.filter(k => cats.includes(k.cat) && lvls.includes(k.lvl)).length;
+}
+
+function setupScreen() {
+  const c = setupCfg;
+  const rows = Array.from({ length: c.n }, (_, i) => `
+    <div class="prow">
+      <span class="dot" style="background:${PCOLORS[i]}"></span>
+      <input id="pn${i}" value="${PNAMES[i]}" maxlength="18">
+      <select id="pc${i}">
+        <option value="0"${!c.cpu[i] ? ' selected' : ''}>Mensch</option>
+        <option value="1"${c.cpu[i] ? ' selected' : ''}>Computer</option>
+      </select>
+    </div>`).join('');
+
+  const n = poolSize(c.cats, c.lvls);
+
+  openModal(`<div class="head" style="background:#14172E">${svg('flag')}<span class="t">Neues Spiel</span></div>
+    <div class="body setup">
+      <div class="field">
+        <label>Wer spielt mit?</label>
+        <div class="pcount">
+          ${[2,3,4].map(k => `<button class="chip ${c.n===k?'on':''}" data-n="${k}">${k} Spieler</button>`).join('')}
+        </div>
+        <div style="margin-top:11px">${rows}</div>
+      </div>
+
+      <div class="field">
+        <label>Kategorien</label>
+        <div class="chips">
+          ${['B','G','N','R'].map(k => `<button class="chip c-${k} ${c.cats.includes(k)?'on':''}" data-cat="${k}">${DATA.cats[k].name}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Schwierigkeit</label>
+        <div class="chips">
+          <button class="chip ${c.lvls.includes('basis')?'on':''}" data-lvl="basis">Basis · Klasse 5–6</button>
+          <button class="chip ${c.lvls.includes('aufbau')?'on':''}" data-lvl="aufbau">Aufbau · Klasse 7–8</button>
+        </div>
+        <div class="count ${n===0?'warn':''}">${n} Aufgabenkarten im Spiel${n===0?' – bitte mindestens eine Kategorie und eine Stufe wählen.':''}</div>
+      </div>
+    </div>
+    <div class="acts"><button class="btn" id="sStart" ${n===0?'disabled':''}>Los geht’s</button></div>`);
+
+  const m = el('modal');
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { setupCfg.n = +b.dataset.n; saveNames(); setupScreen(); });
+  m.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    const k = b.dataset.cat, i = setupCfg.cats.indexOf(k);
+    i < 0 ? setupCfg.cats.push(k) : setupCfg.cats.splice(i, 1);
+    saveNames(); setupScreen();
+  });
+  m.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => {
+    const k = b.dataset.lvl, i = setupCfg.lvls.indexOf(k);
+    i < 0 ? setupCfg.lvls.push(k) : setupCfg.lvls.splice(i, 1);
+    saveNames(); setupScreen();
+  });
+  el('sStart').onclick = () => { saveNames(); startGame(); };
+
+  function saveNames() {
+    for (let i = 0; i < setupCfg.n; i++) {
+      const inp = el('pn' + i), sel = el('pc' + i);
+      if (inp) PNAMES[i] = inp.value.trim() || ('Spieler ' + (i + 1));
+      if (sel) setupCfg.cpu[i] = sel.value === '1';
+    }
+  }
+}
+
+function startGame() {
+  const c = setupCfg;
+  S.filterCats = c.cats.slice();
+  S.filterLvls = c.lvls.slice();
+  S.players = Array.from({ length: c.n }, (_, i) => ({
+    name: PNAMES[i], color: PCOLORS[i], cpu: !!c.cpu[i],
+    pos: 1, skip: 0, extraRoll: false, skipLadder: false, tokens: {}
+  }));
+  S.turn = 0; S.started = true; S.busy = false; S.mistakes = []; S.rolls = 0;
+  buildDecks();
+  el('log').innerHTML = '';
+  closeModal();
+  renderBoard(); renderPlayers(); renderDie(1);
+  el('btnRoll').disabled = false;
+  log(`Spiel gestartet – ${poolSize(c.cats, c.lvls)} Karten im Spiel.`, true);
+  maybeCpu();
+}
+
+/* ====================== Übungsmodus ====================== */
+const drill = { deck: [], card: null, right: 0, wrong: 0, shown: false };
+
+function drillStart() {
+  const pool = DATA.cards.filter(k => S.filterCats.includes(k.cat) && S.filterLvls.includes(k.lvl));
+  drill.deck = shuffle(pool.length ? pool : DATA.cards);
+  drill.right = 0; drill.wrong = 0;
+  drillNext();
+}
+
+function drillNext() {
+  if (!drill.deck.length) {
+    openModal(`<div class="head" style="background:#14172E">${svg('goal')}<span class="t">Durchgang beendet</span></div>
+      <div class="body"><div class="winner">
+        <div class="big">${drill.right} richtig · ${drill.wrong} falsch</div>
+        <div style="color:#8A93A8;font-size:13px">Alle Karten dieses Durchgangs sind durch.</div>
+      </div></div>
+      <div class="acts"><button class="btn ghost" id="dEnd">Schließen</button><button class="btn" id="dAgain">Noch einmal</button></div>`);
+    el('dEnd').onclick = closeModal;
+    el('dAgain').onclick = drillStart;
+    return;
+  }
+  drill.card = drill.deck.shift();
+  drill.shown = false;
+  drillRender();
+}
+
+function drillRender() {
+  const k = drill.card;
+  const body = drill.shown
+    ? `<div class="q">${k.q}</div><div class="sol"><span class="cap">LÖSUNG</span>${k.a}</div>`
+    : `<div class="q">${k.q}</div>`;
+  const acts = drill.shown
+    ? `<button class="btn ok" id="dOk">Wusste ich</button><button class="btn no" id="dNo">Noch üben</button>`
+    : `<button class="btn" id="dShow">Lösung zeigen</button>`;
+
+  openModal(`${catHead(k.cat, k.lvl)}
+    <div class="body drill">${body}</div>
+    <div class="acts">${acts}</div>
+    <div class="hint">Noch ${drill.deck.length} Karten · ${drill.right} richtig, ${drill.wrong} zu üben
+      &nbsp;·&nbsp; <button id="dQuit" style="text-decoration:underline;color:#8A93A8">beenden</button></div>`);
+
+  el('dQuit').onclick = closeModal;
+  if (drill.shown) {
+    el('dOk').onclick = () => { drill.right++; drillNext(); };
+    el('dNo').onclick = () => { drill.wrong++; drill.deck.push(drill.card); drillNext(); };
+  } else {
+    el('dShow').onclick = () => { drill.shown = true; drillRender(); };
+  }
+}
+
+/* ====================== Start ====================== */
+el('btnRoll').onclick = takeTurn;
+el('btnNew').onclick = () => { if (!S.busy) setupScreen(); };
+el('btnDrill').onclick = () => { if (!S.busy) drillStart(); };
+
+function renderSpeed() { el('btnSpeed').textContent = SPEEDS[S.speed].label; }
+el('btnSpeed').onclick = () => { S.speed = (S.speed + 1) % SPEEDS.length; renderSpeed(); };
+renderSpeed();
+
+/* Leertaste: würfelt im Spiel, hält im Computerzug an */
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space') return;
+  if (!el('scrim').hidden) {
+    if (S.togglePause && el('cpuPause')) { e.preventDefault(); S.togglePause(); }
+    return;
+  }
+  if (!S.busy && S.started) { e.preventDefault(); takeTurn(); }
+});
+
+S.players = [{ name: 'Spieler 1', color: PCOLORS[0], pos: 1, skip: 0, tokens: {} }];
+renderBoard(); renderDie(1);
+el('btnRoll').disabled = true;
+setupScreen();
+
+</script>
+</body>
+</html>
